@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Video Saver</string>
+    <string name="hint">الصق لينك الفيديو هنا</string>
+    <string name="go">حمّل</string>
+    <string name="lib">المكتبة</string>
+    <string name="compress">ضغط فيديو من الجهاز</string>
+    <string name="more">المزيد</string>
+    <string name="upd">في تحديث؟</string>
+    <string name="ytupd">تحديث مكتبة المواقع</string>
+    <string name="quality">الجودة</string>
+    <string name="idle">جاهز. الصق لينك يوتيوب واضغط حمّل.</string>
+    <string name="note">التحميل بيحصل من نت الموبايل، من غير تسجيل دخول.</string>
+    <string name="working">بيجهّز…</string>
+    <string name="bad_link">اللينك مش مفهوم. الصق لينك يوتيوب كامل.</string>
+    <string name="busy">فيه تحميل شغال دلوقتي. استنى يخلص.</string>
+</resources>
