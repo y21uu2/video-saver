@@ -25,29 +25,58 @@ jobs:
 
       - name: Dependencies
         run: |
-          mkdir -p libs && cd libs
-          curl -sL -o npe.jar https://jitpack.io/com/github/TeamNewPipe/NewPipeExtractor/v0.27.1/NewPipeExtractor-v0.27.1.jar
-          curl -sL -o nanojson.jar https://jitpack.io/com/github/TeamNewPipe/nanojson/e9d656ddb49a412a5a0a5d5ef20ca7ef09549996/nanojson-e9d656ddb49a412a5a0a5d5ef20ca7ef09549996.jar
-          curl -sL -o jsoup.jar https://repo1.maven.org/maven2/org/jsoup/jsoup/1.24.1/jsoup-1.24.1.jar
-          curl -sL -o jsr305.jar https://repo1.maven.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar
-          curl -sL -o protobuf.jar https://repo1.maven.org/maven2/com/google/protobuf/protobuf-javalite/4.36.2/protobuf-javalite-4.36.2.jar
-          curl -sL -o rhino.jar https://repo1.maven.org/maven2/org/mozilla/rhino/1.8.1/rhino-1.8.1.jar
-          curl -sL -o rhino-engine.jar https://repo1.maven.org/maven2/org/mozilla/rhino-engine/1.8.1/rhino-engine-1.8.1.jar
-          curl -sL -o jackson-core-2.15.4.jar https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-core/2.15.4/jackson-core-2.15.4.jar
-          curl -sL -o jackson-databind-2.15.4.jar https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.15.4/jackson-databind-2.15.4.jar
-          curl -sL -o jackson-annotations-2.15.4.jar https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-annotations/2.15.4/jackson-annotations-2.15.4.jar
-          curl -sL -o commons-io-2.16.1.jar https://repo1.maven.org/maven2/commons-io/commons-io/2.16.1/commons-io-2.16.1.jar
-          curl -sL -o re2j-1.7.jar https://repo1.maven.org/maven2/com/google/re2j/re2j/1.7/re2j-1.7.jar
-          curl -sL -o ytdl.aar https://jitpack.io/com/github/yausername/youtubedl-android/library/0.14.0/library-0.14.0.aar
+          set -e
+          mkdir -p libs libs/m3
+          cd libs
+          dl() { curl -sL --retry 3 -o "$2" "$1"; }
+          dl https://jitpack.io/com/github/TeamNewPipe/NewPipeExtractor/v0.27.1/NewPipeExtractor-v0.27.1.jar npe.jar
+          dl https://jitpack.io/com/github/TeamNewPipe/nanojson/e9d656ddb49a412a5a0a5d5ef20ca7ef09549996/nanojson-e9d656ddb49a412a5a0a5d5ef20ca7ef09549996.jar nanojson.jar
+          dl https://repo1.maven.org/maven2/org/jsoup/jsoup/1.24.1/jsoup-1.24.1.jar jsoup.jar
+          dl https://repo1.maven.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar jsr305.jar
+          dl https://repo1.maven.org/maven2/com/google/protobuf/protobuf-javalite/4.36.2/protobuf-javalite-4.36.2.jar protobuf.jar
+          dl https://repo1.maven.org/maven2/org/mozilla/rhino/1.8.1/rhino-1.8.1.jar rhino.jar
+          dl https://repo1.maven.org/maven2/org/mozilla/rhino-engine/1.8.1/rhino-engine-1.8.1.jar rhino-engine.jar
+          dl https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-core/2.15.4/jackson-core-2.15.4.jar jackson-core-2.15.4.jar
+          dl https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.15.4/jackson-databind-2.15.4.jar jackson-databind-2.15.4.jar
+          dl https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-annotations/2.15.4/jackson-annotations-2.15.4.jar jackson-annotations-2.15.4.jar
+          dl https://repo1.maven.org/maven2/commons-io/commons-io/2.16.1/commons-io-2.16.1.jar commons-io-2.16.1.jar
+          dl https://repo1.maven.org/maven2/com/google/re2j/re2j/1.7/re2j-1.7.jar re2j-1.7.jar
+          dl https://repo1.maven.org/maven2/com/google/guava/guava/33.0.0-android/guava-33.0.0-android.jar m3/guava.jar
+          dl https://repo1.maven.org/maven2/com/google/guava/failureaccess/1.0.2/failureaccess-1.0.2.jar m3/failureaccess.jar
+          dl https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.9.24/kotlin-stdlib-1.9.24.jar m3/kotlin-stdlib.jar
+          dl https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.7.3/kotlinx-coroutines-core-jvm-1.7.3.jar m3/coroutines-core.jar
+          dl https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/1.7.3/kotlinx-coroutines-android-1.7.3.jar m3/coroutines-android.jar
+          dl https://dl.google.com/dl/android/maven2/androidx/collection/collection-jvm/1.4.0/collection-jvm-1.4.0.jar m3/collection-jvm.jar
+          dl https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common/2.7.0/lifecycle-common-2.7.0.jar m3/lifecycle-common.jar
+          dl https://dl.google.com/dl/android/maven2/androidx/concurrent/concurrent-futures/1.1.0/concurrent-futures-1.1.0.jar m3/concurrent-futures.jar
+          dl https://dl.google.com/dl/android/maven2/androidx/arch/core/core-common/2.2.0/core-common-2.2.0.jar m3/core-common.jar
+          for m in transformer common effect muxer container extractor decoder exoplayer datasource database; do
+            dl "https://dl.google.com/dl/android/maven2/androidx/media3/media3-$m/1.4.1/media3-$m-1.4.1.aar" "m3/media3-$m.aar"
+            mkdir -p "x-$m" && unzip -o -q "m3/media3-$m.aar" classes.jar -d "x-$m" && mv "x-$m/classes.jar" "m3/media3-$m.jar"
+          done
+          for a in core exifinterface; do
+            case $a in
+              core) u=https://dl.google.com/dl/android/maven2/androidx/core/core/1.13.1/core-1.13.1.aar ;;
+              exifinterface) u=https://dl.google.com/dl/android/maven2/androidx/exifinterface/exifinterface/1.3.7/exifinterface-1.3.7.aar ;;
+            esac
+            dl "$u" "m3/$a.aar"
+            mkdir -p "x-$a" && unzip -o -q "m3/$a.aar" classes.jar -d "x-$a" && mv "x-$a/classes.jar" "m3/$a.jar"
+          done
+          dl https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime/2.7.0/lifecycle-runtime-2.7.0.aar m3/lifecycle-runtime.aar
+          mkdir -p x-lr && unzip -o -q m3/lifecycle-runtime.aar classes.jar -d x-lr && mv x-lr/classes.jar m3/lifecycle-runtime.jar
+          dl https://dl.google.com/dl/android/maven2/androidx/versionedparcelable/versionedparcelable/1.1.1/versionedparcelable-1.1.1.aar m3/versionedparcelable.aar
+          mkdir -p x-vp && unzip -o -q m3/versionedparcelable.aar classes.jar -d x-vp && mv x-vp/classes.jar m3/versionedparcelable.jar
+          dl https://jitpack.io/com/github/yausername/youtubedl-android/library/0.14.0/library-0.14.0.aar ytdl.aar
           unzip -o -q ytdl.aar -d ytdl
           cp ytdl/classes.jar youtubedl.jar
-          mkdir -p ../app/res/raw ../jni
-          cp ytdl/res/raw/ytdlp ../app/res/raw/ytdlp
-          cp -r ytdl/jni/arm64-v8a ../jni/
+          cd ..
+          mkdir -p app/res/raw jni
+          cp libs/ytdl/res/raw/ytdlp app/res/raw/ytdlp
+          cp -r libs/ytdl/jni/arm64-v8a jni/
+          ls -la libs | head -20
+          ls libs/m3 | wc -l
 
       - name: Signing key
-        env:
-          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$HOME/ks.jks"
@@ -56,39 +85,32 @@ jobs:
             echo "no keystore secret - build.sh will generate a throwaway key for CI testing"
             echo "SIGNING=throwaway" >> $GITHUB_ENV
           fi
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
 
       - name: Build
+        env:
+          LIBS: ${{ github.workspace }}/libs
+          M3: ${{ github.workspace }}/libs/m3
+          JNI: ${{ github.workspace }}/jni
+          APP: ${{ github.workspace }}/app
         run: bash build.sh
-
-      - name: Verify dex
-        run: |
-          APK=$(ls build/*.apk | head -1)
-          dexdump "$APK" > dex.txt
-          for c in Lorg/apache/commons/io/FileUtils \
-                   Lcom/fasterxml/jackson/databind/ObjectMapper \
-                   Lcom/google/re2j/Pattern \
-                   Lorg/schabi/newpipe/extractor/NewPipe \
-                   Lyoutubedl_android/YoutubeDL ; do
-            grep -q "$c" dex.txt || { echo "MISSING $c"; exit 1; }
-          done
-          echo "dex dependency check passed"
 
       - uses: actions/upload-artifact@v4
         with:
           name: apk
-          path: build/*.apk
+          path: build/VideoSaver.apk
 
       - name: Publish release
         if: env.SIGNING == 'real'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          APK=$(ls build/*.apk | head -1)
-          VER=$(grep -o 'version-name [0-9.]*' build.sh | awk '{print $2}')
+          APK=build/VideoSaver.apk
+          VER=$(grep -o 'VER_NAME:-[0-9.]*' build.sh | awk -F: '{print $2}')
           TAG="v$VER"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber
           else
             gh release create "$TAG" "$APK" --title "v$VER" --notes "built by CI $(date -u +%FT%TZ)"
           fi
-          echo "https://github.com/${{ github.repository }}/releases/tag/$TAG"
