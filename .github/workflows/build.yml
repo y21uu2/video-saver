@@ -114,3 +114,49 @@ jobs:
           else
             gh release create "$TAG" "$APK" --title "v$VER" --notes "built by CI $(date -u +%FT%TZ)"
           fi
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: build
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Boot emulator and smoke-test the app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r build/VideoSaver.apk
+            adb shell pm list packages | grep com.yahya.vd
+            adb shell am start -n com.yahya.vd/.MainActivity
+            sleep 12
+            adb exec-out screencap -p > shot-1-start.png
+            adb shell input tap 540 380
+            sleep 3
+            adb exec-out screencap -p > shot-2-tap.png
+            adb shell input text "test"
+            sleep 2
+            adb exec-out screencap -p > shot-3-typed.png
+            adb logcat -d > logcat.txt
+            echo "--- crashes:"
+            grep -c "FATAL EXCEPTION" logcat.txt || true
+            if grep -q "FATAL EXCEPTION" logcat.txt; then echo "APP CRASHED"; exit 1; fi
+            echo "SMOKE TEST PASSED"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: |
+            shot-*.png
+            logcat.txt
