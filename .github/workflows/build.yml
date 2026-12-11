@@ -51,6 +51,100 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$HOME/ks.jks"
+            echo "SIGNING=real" >> $GITHUB_ENV
+          else
+            echo "no keystore secret - build.sh will generate a throwaway key for CI testing"
+            echo "SIGNING=throwaway" >> $GITHUB_ENV
+          fi
+
+      - name: Build
+        run: bash build.sh
+
+      - name: Verify dex
+        run: |
+          APK=$(ls build/*.apk | head -1)
+          dexdump "$APK" > dex.txt
+          for c in Lorg/apache/commons/io/FileUtils \
+                   Lcom/fasterxml/jackson/databind/ObjectMapper \
+                   Lcom/google/re2j/Pattern \
+                   Lorg/schabi/newpipe/extractor/NewPipe \
+                   Lyoutubedl_android/YoutubeDL ; do
+            grep -q "$c" dex.txt || { echo "MISSING $c"; exit 1; }
+          done
+          echo "dex dependency check passed"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: build/*.apk
+
+      - name: Publish release
+        if: env.SIGNING == 'real'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK=$(ls build/*.apk | head -1)
+          VER=$(grep -o 'version-name [0-9.]*' build.sh | awk '{print $2}')
+          TAG="v$VER"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" --title "v$VER" --notes "built by CI $(date -u +%FT%TZ)"
+          fi
+          echo "https://github.com/${{ github.repository }}/releases/tag/$TAG"
+name: build-and-release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-34' 'build-tools;35.0.0' 'platform-tools' >/dev/null
+
+      - name: Dependencies
+        run: |
+          mkdir -p libs && cd libs
+          curl -sL -o npe.jar https://jitpack.io/com/github/TeamNewPipe/NewPipeExtractor/v0.27.1/NewPipeExtractor-v0.27.1.jar
+          curl -sL -o nanojson.jar https://jitpack.io/com/github/TeamNewPipe/nanojson/e9d656ddb49a412a5a0a5d5ef20ca7ef09549996/nanojson-e9d656ddb49a412a5a0a5d5ef20ca7ef09549996.jar
+          curl -sL -o jsoup.jar https://repo1.maven.org/maven2/org/jsoup/jsoup/1.24.1/jsoup-1.24.1.jar
+          curl -sL -o jsr305.jar https://repo1.maven.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar
+          curl -sL -o protobuf.jar https://repo1.maven.org/maven2/com/google/protobuf/protobuf-javalite/4.36.2/protobuf-javalite-4.36.2.jar
+          curl -sL -o rhino.jar https://repo1.maven.org/maven2/org/mozilla/rhino/1.8.1/rhino-1.8.1.jar
+          curl -sL -o rhino-engine.jar https://repo1.maven.org/maven2/org/mozilla/rhino-engine/1.8.1/rhino-engine-1.8.1.jar
+          curl -sL -o jackson-core-2.15.4.jar https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-core/2.15.4/jackson-core-2.15.4.jar
+          curl -sL -o jackson-databind-2.15.4.jar https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.15.4/jackson-databind-2.15.4.jar
+          curl -sL -o jackson-annotations-2.15.4.jar https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-annotations/2.15.4/jackson-annotations-2.15.4.jar
+          curl -sL -o commons-io-2.16.1.jar https://repo1.maven.org/maven2/commons-io/commons-io/2.16.1/commons-io-2.16.1.jar
+          curl -sL -o re2j-1.7.jar https://repo1.maven.org/maven2/com/google/re2j/re2j/1.7/re2j-1.7.jar
+          curl -sL -o ytdl.aar https://jitpack.io/com/github/yausername/youtubedl-android/library/0.14.0/library-0.14.0.aar
+          unzip -o -q ytdl.aar -d ytdl
+          cp ytdl/classes.jar youtubedl.jar
+          mkdir -p ../app/res/raw ../jni
+          cp ytdl/res/raw/ytdlp ../app/res/raw/ytdlp
+          cp -r ytdl/jni/arm64-v8a ../jni/
+
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$HOME/ks.jks"
           else
             base64 -d signing/keystore.b64 > "$HOME/ks.jks"
           fi
