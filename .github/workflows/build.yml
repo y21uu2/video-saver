@@ -128,12 +128,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: KVM check
+        run: |
+          echo "kvm device:"; ls -l /dev/kvm || echo "NO /dev/kvm"
+          echo "cpu virt flags:"; egrep -c '(vmx|svm)' /proc/cpuinfo || echo 0
+          echo "nproc:"; nproc
       - name: Boot emulator and smoke-test the app
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          api-level: 29
           target: default
-          arch: x86_64
+          arch: x86
+          profile: pixel_2
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
