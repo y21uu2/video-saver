@@ -356,6 +356,7 @@ public class MainActivity extends Activity {
                 ui.post(() -> {
                     setBusy(false);
                     bar.setProgress(100);
+                    logDownload(name, totalBytes);
                     say("خلص. اتحفظ في الاستوديو: " + name + "\nالحجم: " + mb(totalBytes), false);
                     Toast.makeText(this, "اتحفظ في الاستوديو", Toast.LENGTH_LONG).show();
                 });
@@ -419,6 +420,7 @@ public class MainActivity extends Activity {
                 ui.post(() -> {
                     setBusy(false);
                     bar.setProgress(100);
+                    logDownload(fin, sz);
                     say("خلص. اتحفظ في الاستوديو: " + fin + "\nالحجم: " + mb(sz), false);
                 });
             } catch (Throwable t) {
@@ -521,6 +523,7 @@ public class MainActivity extends Activity {
                 ui.post(() -> {
                     setBusy(false);
                     bar.setProgress(100);
+                    logDownload(fname, sz);
                     say("خلص. اتحفظ في الاستوديو: " + fname + "\nالحجم: " + mb(sz), false);
                 });
             } catch (Throwable t) {
@@ -858,20 +861,63 @@ public class MainActivity extends Activity {
     }
 
 
+    // ---------- history ----------
+
+    private void logDownload(String name, long bytes) {
+        try {
+            android.content.SharedPreferences sp = getSharedPreferences("vs", MODE_PRIVATE);
+            String prev = sp.getString("history", "");
+            String line = System.currentTimeMillis() + "|" + name + "|" + bytes;
+            String[] parts = (line + "\n" + prev).split("\n");
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < parts.length && i < 50; i++) {
+                if (!parts[i].trim().isEmpty()) sb.append(parts[i]).append("\n");
+            }
+            sp.edit().putString("history", sb.toString()).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void showHistory() {
+        String body;
+        try {
+            String h = getSharedPreferences("vs", MODE_PRIVATE).getString("history", "");
+            if (h.trim().isEmpty()) {
+                body = "مفيش تحميلات لسه.";
+            } else {
+                StringBuilder sb = new StringBuilder();
+                for (String line : h.split("\n")) {
+                    if (line.trim().isEmpty()) continue;
+                    String[] p = line.split("\\|");
+                    if (p.length < 3) continue;
+                    String when = android.text.format.DateFormat.format("dd/MM HH:mm",
+                            Long.parseLong(p[0])).toString();
+                    sb.append(when).append(" · ").append(p[1])
+                            .append(" · ").append(mb(Long.parseLong(p[2]))).append("\n");
+                }
+                body = sb.toString();
+            }
+        } catch (Throwable t) {
+            body = "مش قادر أقرأ السجل: " + t.getMessage();
+        }
+        textDialog("سجل التحميلات", body);
+    }
+
     // ---------- more / what's new / help ----------
 
     private void showMore() {
-        String[] items = {"إيه الجديد", "مساعدة وأسئلة شائعة", "عن التطبيق"};
+        String[] items = {"سجل التحميلات", "إيه الجديد", "مساعدة وأسئلة شائعة", "عن التطبيق"};
         new AlertDialog.Builder(this)
                 .setItems(items, (d, w) -> {
-                    if (w == 0) textDialog("إيه الجديد",
+                    if (w == 0) showHistory();
+                    else if (w == 1) textDialog("إيه الجديد",
                             "v6.0\n"
                                     + "· تحميل من أي موقع تقريبًا (yt-dlp جوه التطبيق)\n"
                                     + "· بث مباشر m3u8/HLS وتسجيله من أوله\n"
                                     + "· لينكات مباشرة لأي ملف فيديو/صوت\n"
                                     + "· ضغط الفيديو على الجهاز\n"
                                     + "· مكتبة + تحديث داخلي + تحديث مكتبة المواقع");
-                    else if (w == 1) textDialog("مساعدة",
+                    else if (w == 2) textDialog("مساعدة",
                             "· الصق لينك الفيديو واضغط حمّل.\n"
                                     + "· لو التطبيق قال «مفيش اتصال» جرّب شبكة تانية.\n"
                                     + "· لو موقع رفض، جرّب «تحديث مكتبة المواقع» الأول.\n"
