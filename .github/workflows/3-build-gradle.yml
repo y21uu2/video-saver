@@ -1,0 +1,53 @@
+name: build-gradle
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "vs2-project.zip"
+      - ".github/workflows/build-gradle.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Unpack project
+        run: |
+          mkdir -p work
+          unzip -q *vs2-project.zip -d work
+          echo "sdk.dir=$ANDROID_HOME" > work/local.properties
+          ls work
+
+      - name: Android SDK packages
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-34' 'build-tools;35.0.0' > /dev/null
+
+      - name: Gradle build (minified, unsigned)
+        working-directory: work
+        env:
+          VER_CODE: ${{ github.run_number }}
+          VER_NAME: "8.${{ github.run_number }}"
+        run: |
+          chmod +x gradlew || true
+          if [ -f gradlew ]; then ./gradlew :app:assembleRelease -Pminify=true --no-daemon; else
+            gradle :app:assembleRelease -Pminify=true --no-daemon; fi
+
+      - name: Upload unsigned APK to a release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK=$(find work/app/build/outputs/apk/release -name '*.apk' | head -1)
+          echo "apk=$APK"
+          TAG="ci-unsigned-$(date +%s)"
+          gh release create "$TAG" "$APK" --title "$TAG" --notes "unsigned CI build, to be signed locally" --prerelease
