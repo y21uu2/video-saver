@@ -1,0 +1,50 @@
+name: ci-build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Unpack project
+        run: |
+          mkdir -p work
+          for z in *vs2-project.zip; do unzip -q -o "$z" -d work; done
+          echo "sdk.dir=$ANDROID_HOME" > work/local.properties
+          ls work
+
+      - name: Android SDK packages
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-34' 'build-tools;35.0.0' > /dev/null
+
+      - name: Gradle build (minified, unsigned)
+        working-directory: work
+        env:
+          VER_CODE: ${{ github.run_number }}
+          VER_NAME: "8.${{ github.run_number }}"
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease -Pminify=true --no-daemon
+
+      - name: Publish unsigned APK as a release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK=$(find work/app/build/outputs/apk/release -name '*.apk' | head -1)
+          echo "apk=$APK"
+          TAG="ci-$(date +%s)"
+          gh release create "$TAG" "$APK" --title "$TAG" --notes "unsigned CI build (minified), signed locally afterwards" --prerelease
