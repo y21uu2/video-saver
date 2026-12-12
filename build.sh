@@ -20,8 +20,8 @@ M3="${M3:-$HOME/m3/jars}"
 JNI="${JNI:-$ROOT/jni}"
 KS="${KS:-$HOME/ks.jks}"
 KS_PASS="${KS_PASS:-VideoSaver2026}"
-VER_CODE="${VER_CODE:-610}"
-VER_NAME="${VER_NAME:-6.1}"
+VER_CODE="${VER_CODE:-700}"
+VER_NAME="${VER_NAME:-7.0}"
 
 rm -rf "$OUT"; mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
 
